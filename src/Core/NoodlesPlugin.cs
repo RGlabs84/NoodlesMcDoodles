@@ -75,7 +75,8 @@ namespace NoodlesMcDoodles.Core
             NoodlesLog.Notice($"{PluginInfo.PLUGIN_NAME} {PluginInfo.PLUGIN_VERSION} loaded on " +
                 $"{(Side.IsDedicatedServerProcess ? "dedicated server" : "client")}: " +
                 $"{(KillSwitch.Enabled ? "enabled" : "DISABLED ([1 - General] Enabled = false)")}, " +
-                $"{PatchRegistry.FeaturesPatched} features patched{failed}; log level {NoodlesLog.Level}" +
+                $"{PatchRegistry.FeaturesPatched} features patched{failed}" +
+                $"{(PatchRegistry.WaitingCount > 0 ? $", {PatchRegistry.WaitingCount} hooks left out (switched off)" : "")}; log level {NoodlesLog.Level}" +
                 (NoodlesLog.Level == NoodlesLogLevel.Verbose ? "." : $" (more detail in {DetailLog.DisplayPath})."));
 
             var forcedOff = new System.Collections.Generic.List<string>();

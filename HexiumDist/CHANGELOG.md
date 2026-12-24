@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.1.1] - Fair to crossplay, light on the server
+
+- **Fixed: crossplay players were cut short.** On a crossplay server the connection timeout was 30 seconds instead of
+  vanilla's 90, which could drop players who load slowly. It is now never under 90 there, also when the mod is switched
+  off. Their send window is always vanilla's own as well: the raised congestion floor had shrunk it, and with
+  `AdaptiveRate` off they were sent far more at once than anything measured they could take.
+- **Fixed: `BestPingOwnsSharedObjects` never moved anything.** Its own safety check refused every object whose owner was
+  present, which was all of them. It now hands creatures near several players to the one with the best ping, and only
+  calm ones: never in a fight, carrying a rider or following someone, and at most 16 every two seconds.
+- **Fixed: a healthy server was treated as an overloaded one.** A dedicated server runs at 30 frames a second, and two
+  limits sat below that. `Q2_PeersPerTick` therefore ran at about half its setting (a setting of 2 did nothing), and with
+  `ServerRunsWorld` on, areas filled in at the slowest allowed pace instead of using `CreateBudgetMs`. Both limits now
+  start at 40 ms a frame. If a server that runs the world stutters while players explore, lower `CreateBudgetMs`.
+- **Fixed: some live config edits were never noticed.** An edit that replaces the file instead of writing into it (`sed -i`,
+  many editors, some server panels) had no effect until a restart, `Enabled = false` included. Both files are now also
+  looked at every few seconds.
+- **New: a performance guard, off by default** (`[PerformanceGuard]` in the advanced file). With limits you set for your
+  server, the mod watches the frame times while players are on and gives way step by step if they go bad: best ping off,
+  then one player per send tick, then the whole mod off. Every step is logged with its numbers, and nothing comes back on
+  by itself.
+- **Changed: switched-off features cost less.** On a dedicated server, the busiest hooks of a feature that is off are no
+  longer installed. Switching it on installs them at once, no restart.
+- **Changed:** the package now carries the matching debug symbols (`NoodlesMcDoodles.pdb`), so error reports name the line.
+- **Compatibility:** the handshake is unchanged, so players and servers on 1.0.x and 1.1.0 still work with this one. No
+  setting was renamed.
+
 ## [1.1.0] - Simpler settings, quieter logs
 
 - **Changed: a much shorter config (schema v2).** `wubarrk.noodlesmcdoodles.cfg` now holds 20 plain-English

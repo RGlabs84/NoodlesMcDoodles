@@ -475,7 +475,7 @@ if (ZNet.instance.IsServer())
 - **RED-TEAM FIX — the estimate must be able to go down (RT1 major #2):** the prior code sketch only ever
   incremented `s_globalObjectEstimate` when a zone was newly included; nothing ever decremented it when a
   zone stopped being fed (peer moved away, disconnected, or a zone aged out). On a long-lived 24/7 server
-  (archserver, alongside two other Valheim servers) every zone any peer ever passed near would permanently
+  (the host, alongside two other Valheim servers) every zone any peer ever passed near would permanently
   add to a running total that can only go up — once it exceeds `MaxObjectsGlobal`, `CanInclude` returns
   `false` for **every** zone, including already-included ones (`s_included.Contains` branch reads the same
   ever-growing total), silently and permanently self-locking the entire object feed with no recovery short
@@ -754,12 +754,12 @@ config-sync RPC; that mechanism is reserved for values a modded client's own cod
 | `ZoneSim.HeldBandRingBonus` **(new, held-band redesign synthesis, 2026-09-28)** | `1` (default on, user decision 2026-09-28) | 0-2 | Hook 1 + O6. Additive term on `PokeRingDriver.EffectiveRingRadius()` — the SAME ring value Hook 1's terrain build, Hook 2's object feed, AND O6's claim-eligibility test (`ZoneSimGate.CanHold`) all read, never a second independently-tuned radius. `0` reproduces the ring O6 has always seen (byte-for-byte). `1` widens it to reach a real held band ~160-224m out from each peer at default `PokeRingRadius`/`PeerRefPosPadding` — see the subsection below. `2` is opt-in headroom (<288m). Pair a nonzero value with `MaxObjectsPerPeer`/`MaxObjectsGlobal` (sized for `1` by default as of this synthesis — see docs/impl/ZONESIM-IMPL.md). |
 | `ZoneSim.MaxZoneBuildsPerTick` **(RED-TEAM FIX, new — RT2 blocker #2)** | `4` | 1-16 | Hook 1's own per-tick cap on real zone construction (`Instantiate`+`Heightmap`+`MeshCollider`), independent of `ZoneCap`/Z9 which is B2-scoped and object-count-only. Ships with B1 so Hook 1 never depends on B2 for a cost bound. Tune from Test plan step 11. |
 | `ZoneSim.ZoneTTLSeconds` | **15** (user target) | 4-20, hard-clamped, `IsServer()`-gated | Hook 4. |
-| `ZoneSim.UpdateTickSeconds` | **0.05** (user target) | 0.05-0.1 | Hook 3. Shipping below 0.05 is not recommended without re-measuring Open question 2's per-tick cost on archserver first. **RED-TEAM FIX:** now also the `dt` fed to `UpdateTTL`'s per-call literal, so TTL decay stays wall-clock-accurate at whatever cadence is configured (RT2 blocker #3). |
+| `ZoneSim.UpdateTickSeconds` | **0.05** (user target) | 0.05-0.1 | Hook 3. Shipping below 0.05 is not recommended without re-measuring Open question 2's per-tick cost on the host first. **RED-TEAM FIX:** now also the `dt` fed to `UpdateTTL`'s per-call literal, so TTL decay stays wall-clock-accurate at whatever cadence is configured (RT2 blocker #3). |
 | `ZoneSim.MaxGhostSpawnsPerTick` | `1` | 1-4 | Hook 3's mandatory companion cap. Raising it trades a bigger worst-case per-tick hitch for faster cold-world population; default matches vanilla's existing single-build discipline. **RED-TEAM FIX:** serviced round-robin across peers, not `GetPeers()`'s fixed join order (RT1 major #3). |
 | `ZoneSim.MaxCreatedPerFrame` | `100` (matches vanilla's already-active dedicated-server branch) | 100-400 | Hook 6. Values above ~100x the object backlog have no additional effect per `CreateObjectsSorted`'s own self-scaling (`Mathf.Max(pending/100, budget)`). |
 | `ZoneSim.CreateDestroyHz` | `30` (vanilla) | 30 or 60 | Hook 6's companion cadence knob; 60Hz is a straightforward 2x CPU cost, left at vanilla by default since it wasn't part of the user's selected numeric targets. |
 | `ZoneSim.ObjectUnfeedGraceTicks` **(RED-TEAM FIX, new — RT1/RT2 blocker #1)** | `3` (= ~150ms at the 0.05s tick target) | 0-20 | Hook 2's grace-hold: how many extra ticks a fed, non-`Persistent`, server-owned ZDO stays earmarked after its zone drops out of the feed, before `RemoveObjects`'s ordinary sweep is allowed to reach it. `0` restores the pre-fix, immediate-sweep behavior; tune upward only if `ObjectsDestroyedOnUnfeed` shows real churn in Test plan step 11/live play. |
-| `ZoneSim.MaxObjectsPerPeer` | **unset — must be set from a testbed run before shipping B2** | hardware-dependent | Hook 5. Research/04's cost model (a different mod's field data) puts a single vanilla-density 5x5 ring around 2,500 objects, sharply higher in a built-up base — no default ships without archserver profiling (Open question 3). |
+| `ZoneSim.MaxObjectsPerPeer` | **unset — must be set from a testbed run before shipping B2** | hardware-dependent | Hook 5. Research/04's cost model (a different mod's field data) puts a single vanilla-density 5x5 ring around 2,500 objects, sharply higher in a built-up base — no default ships without the host profiling (Open question 3). |
 | `ZoneSim.MaxObjectsGlobal` | **unset — derived as `MaxObjectsPerPeer * expected peak concurrent peers` after profiling** | hardware-dependent | Hook 5. |
 | `ZoneSim.CapIncludeThresholdPct` / `CapExcludeThresholdPct` | `0.90` / `1.00` | fixed hysteresis band | Hook 5. **RED-TEAM FIX:** now evaluated against a per-tick-rebuilt estimate, never a lifetime-growing one (RT1 major #2). |
 
@@ -943,7 +943,7 @@ the P7 guard this doc inherits from the rails contract.
    directly invoking `Heightmap.GetAndCreateTerrainCompiler` from a debug command in a deliberately
    not-yet-fed zone.
 11. **Memory/CPU budget:** 1-6 simulated peers scattered across biomes of varying density (open wilderness
-   vs. a dense base), measured on archserver (12 cores / 31GB, shared with 2 other Valheim servers) —
+   vs. a dense base), measured on the host (12 cores / 31GB, shared with 2 other Valheim servers) —
    the only way to turn the cost model's order-of-magnitude estimates into real `MaxObjectsPerPeer`/
    `MaxObjectsGlobal` defaults, and to pick real `ObjectUnfeedGraceTicks`/`MaxZoneBuildsPerTick` defaults
    from `ObjectsDestroyedOnUnfeed`/`ZoneBuildsThisTick` telemetry under real load (RED-TEAM FIX additions

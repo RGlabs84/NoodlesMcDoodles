@@ -133,7 +133,7 @@ namespace NoodlesMcDoodles.ZoneSim
         // FIRST build too, which produced "HARNESS108 RESULT ARMED_WAIT FAIL no held zones appeared within
         // 300s" -- ownership.serverHeldZones stuck at 0.0 for the entire run. Root cause: on a busy ~50-mod
         // stack, OTHER mods' own background hitches alone (visible in this same run's log before any ZoneSim
-        // activity) can keep RecentMeanMs above RecentFrameHotMs for extended, possibly unbounded stretches; with
+        // activity) can keep RecentMeanMs above HotFrameMs for extended, possibly unbounded stretches; with
         // no floor exempting a tick's first build, EVERY zone stayed deferred forever, and a zone that never
         // builds can never become real or be held -- silently worse than the frame stall this fix exists to
         // remove. RunTick's own build-cap check now gates recentFramesHot the same way it already gated the
@@ -143,7 +143,7 @@ namespace NoodlesMcDoodles.ZoneSim
         // and gating only the second-or-later build is strictly a spreading effect on an ALREADY multi-tick-deep
         // queue (per the round-2 measurement above), not a new source of delay against the ~23-32s geometric
         // activation-lead margin (ring radius / player speed) this hook still has to work with.
-        private const double RecentFrameHotMs = 20.0;
+        // 1.1.1: the limit is FrameTiming.HotFrameMs (was 20 ms here, always exceeded at a dedicated server's 30 fps cap).
 
         private void RunTick()
         {
@@ -152,7 +152,7 @@ namespace NoodlesMcDoodles.ZoneSim
             int zoneBuildsThisTick = 0;
             int zoneBuildsDeferredThisTick = 0;
             m_zoneBuildMsThisTick = 0.0;
-            bool recentFramesHot = NoodlesMcDoodles.Core.FrameTiming.RecentMeanMs > RecentFrameHotMs;
+            bool recentFramesHot = NoodlesMcDoodles.Core.FrameTiming.RunningHot;
             int ringRadius = EffectiveRingRadius();
 
             foreach (ZNetPeer peer in ZNet.instance.GetPeers())
@@ -193,7 +193,7 @@ namespace NoodlesMcDoodles.ZoneSim
                     // ownership.serverHeldZones stuck at 0.0 the whole time: with a busy ~50-mod stack, OTHER
                     // mods' own background hitches (AzuAntiCheat/Wonderland's own slow-frame logging was visible
                     // in this same boot window, well before any ZoneSim work) can keep Core/FrameTiming.
-                    // RecentMeanMs above RecentFrameHotMs indefinitely, and with no floor exempting the first
+                    // RecentMeanMs above HotFrameMs indefinitely, and with no floor exempting the first
                     // build, EVERY zone stayed deferred forever -- a zone that never builds can never become
                     // real, so it can never be held, which is a materially WORSE outcome than the frame stall
                     // this whole fix exists to remove (data that should be simulated silently never is). Moved

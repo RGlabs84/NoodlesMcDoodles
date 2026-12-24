@@ -274,12 +274,8 @@ namespace NoodlesMcDoodles.ZoneSim
         // are already running hot, so this loop stops compounding an already-marginal stretch instead of only
         // reacting after a frame has already gone over 50ms. Reuses Core/FrameTiming.cs's existing ~20-frame EMA
         // (already computed every frame for Transport's Q13 lever) rather than inventing a second smoothing
-        // mechanism -- RecentFrameHotMs=20 is deliberately well under the profiler's own 50ms slow-frame line
-        // (a single healthy-baseline frame at this mod's own measured ~2-6ms mean, per harness108 phase A/D,
-        // needs 2-3 elevated frames in a row to push the EMA past 20 -- reacting to a developing run of stalls,
-        // not a single blip).
-        private const double RecentFrameHotMs = 20.0;
-
+        // mechanism. 1.1.1: the limit is FrameTiming.HotFrameMs (40); it was 20, which a server capped at 30 frames a
+        // second (33.3 ms an idle frame) is always above, so CreateBudgetMs was never in use there.
         private static int EffectiveCreateCap(int originalCap, int createdSoFar)
         {
             if (!ZoneSimConfig.ServerZoneSimFlag.Active || !ZoneSimConfig.IsAuthoritativeProcess()) return originalCap;
@@ -287,7 +283,7 @@ namespace NoodlesMcDoodles.ZoneSim
             if (createdSoFar < ZoneSimConfig.MinCreatedPerTick.Value) return originalCap;
             // Once recent frames are already running hot, treat the budget as spent immediately (skip straight
             // to the cut) rather than waiting for CreateBudgetMs to elapse fresh -- never below the floor above.
-            bool recentFramesHot = NoodlesMcDoodles.Core.FrameTiming.RecentMeanMs > RecentFrameHotMs;
+            bool recentFramesHot = NoodlesMcDoodles.Core.FrameTiming.RunningHot;
             if (!recentFramesHot && s_tickStopwatch.Elapsed.TotalMilliseconds < ZoneSimConfig.CreateBudgetMs.Value) return originalCap;
             s_budgetAppliedThisTick = true;
             return createdSoFar - 1;

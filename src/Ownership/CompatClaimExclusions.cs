@@ -72,7 +72,7 @@ namespace NoodlesMcDoodles.Ownership
 
             // --- Wubarrk-Wonderland ProductionSupplyEngine (CONFLICT, DATA LOSS finding) ----------------------
             //
-            // /home/rohan/WubarrkCODING/ValheimMods/SERVER SIDE ONLY/Wonderland/Subsystems/ItemFlow/ProductionSupplyEngine.cs
+            // Wonderland/Subsystems/ItemFlow/ProductionSupplyEngine.cs
             // (class doc, lines 10-58; ResolveDelivery, lines 417-429; component checks confirmed at lines
             // 144/150/511/560: `prefab.GetComponent<Fireplace>()` / `GetComponent<Smelter>()`) feeds linked-
             // chest fuel/ore into Fireplace-family (torch/hearth/campfire/sconce) and Smelter-family (smelter/
@@ -112,7 +112,7 @@ namespace NoodlesMcDoodles.Ownership
 
             // --- Wubarrk-BlightedWorldHeart (NEEDS_HANDLING finding) -------------------------------------------
             //
-            // /home/rohan/WubarrkCODING/ValheimMods/BlightedHeart/BlightedWorldHeartAI.cs OnDeath (~229-260) guards its
+            // BlightedHeart/BlightedWorldHeartAI.cs OnDeath (~229-260) guards its
             // "purified" kill broadcast with `Player.m_localPlayer != null` (always false headless); DropLoot()
             // (~262-296) reads `Player.GetPlayersInRange` (SERVER:14858-14891, confirmed this session: iterates
             // the local, client-only `s_players` list, always empty on a dedicated server) and defaults to
@@ -278,7 +278,7 @@ namespace NoodlesMcDoodles.Ownership
                     "just-changed ZDO' cooldowns of the same order of magnitude.",
                     new AcceptableValueRange<float>(3f, 10f)));
 
-            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDO_SetOwner_ClientClaimGraceTracker), PatchSide.Both);
+            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDO_SetOwner_ClientClaimGraceTracker), PatchSide.Both, "OwnershipAuthority");
 
             // Shared-infra hygiene (CORE-API.md "Flush callbacks"): NOT registered against
             // Features_Ownership.OwnershipAuthority.OnForcedOff -- ZoneClaimSweep.Init already claims that

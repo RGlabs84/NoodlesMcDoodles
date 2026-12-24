@@ -1235,7 +1235,7 @@ Per `NoodlesMcDoodles.Core.Telemetry` conventions, periodic + per-peer where rel
    and `Wonderland` on `ZDO.SetOwner`, `Wonderland` on `ZRpc.HandlePackage`, and five systems on
    `ZRoutedRpc`. What remains genuinely open: the census is a point-in-time snapshot of the
    plugin set at
-   `/home/rohan/ArchShare/ProximaMaxi/BepInEx/plugins/` — it should be re-run (or at minimum
+   `<server>/ProximaMaxi/BepInEx/plugins/` — it should be re-run (or at minimum
    diffed against the installed DLL set) immediately before `OwnershipAuthority` is actually
    enabled against live Proxima Maxi, since the mod list can change between now and then.
 3. **RESOLVED (held-band redesign synthesis, 2026-09-28).** Original question: whether O9 should

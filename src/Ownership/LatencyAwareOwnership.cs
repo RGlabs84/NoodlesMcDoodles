@@ -86,9 +86,13 @@ namespace NoodlesMcDoodles.Ownership
                 {
                     List<ZDO> nearObjects = s_tempNearObjectsRef(__instance);
                     if (nearObjects == null) return;
+                    // 1.1.1: O9 alone only ever moves creatures, so only they are noted; before, every tree and wall near
+                    // every player got a dictionary entry and a list here every 2 s. O10 still needs them all.
+                    bool creaturesOnly = !O10SharedAreaOwnership.Active;
                     foreach (ZDO zdo in nearObjects)
                     {
                         if (!zdo.Persistent) continue; // mirrors vanilla's own first check, SERVER:76951
+                        if (creaturesOnly && !IsCreaturePrefab(zdo.GetPrefab())) continue;
                         if (!s_sightingsThisTick.TryGetValue(zdo.m_uid, out var uids))
                         {
                             uids = new List<long>(2);
@@ -125,6 +129,69 @@ namespace NoodlesMcDoodles.Ownership
         // flip -- see that call site's own remarks for why the live-toggle case needs it too).
         private static readonly Dictionary<ZDOID, Vector2s> s_o10HeldZones = new Dictionary<ZDOID, Vector2s>();
 
+        /// <summary>
+        /// True when the current owner is connected and the object is inside their own active area, i.e. the owner is
+        /// really simulating it now. Reimplements the peer branch of vanilla's private ZDOMan.IsInPeerActiveArea.
+        /// <para>
+        /// 1.1.1: this used to be one of <see cref="IsExcluded"/>'s own refusals (WP3 Finding 4: it kept O9 from ever
+        /// proposing a player's avatar). It also refused everything else: vanilla's ReleaseNearbyZDOS, which runs right
+        /// before this pass, has just released every object that is NOT in its owner's area, so every object that
+        /// still had an owner was refused and O9 never moved anything (live, 2026-09-29: 0 reassignments, only
+        /// ownerActiveAreaExclusions). Now a present owner means "calm creatures only" for O9
+        /// (<see cref="IsCalmCreature"/>) and still means "never" for O10. Avatars stay refused by prefab, below.
+        /// </para>
+        /// </summary>
+        private static bool OwnerIsPresent(ZDO zdo, ZNetPeer ownerPeer) =>
+            ownerPeer != null && ZNetScene.InActiveArea(zdo.GetPosition(), ownerPeer.GetRefPos());
+
+        // 1.1.1: at most this many hand-overs per pass (every 2 s), so two groups meeting never re-send a whole herd at
+        // once. The rest keep their dwell time and follow in the next passes.
+        private const int MaxSwitchesPerPass = 16;
+
+        private static void DropUnsightedDwell()
+        {
+            if (s_dwell.Count == 0) return;
+            List<ZDOID> gone = null;
+            foreach (ZDOID id in s_dwell.Keys)
+            {
+                if (!s_sightingsThisTick.ContainsKey(id)) (gone ??= new List<ZDOID>()).Add(id);
+            }
+            if (gone != null) foreach (ZDOID id in gone) s_dwell.Remove(id);
+        }
+
+        // Prefab hash -> is it a creature O9 may move. The answer never changes for a prefab, and the capture below asks
+        // for every object near every player, so it is worth remembering.
+        private static readonly Dictionary<int, bool> s_creaturePrefab = new Dictionary<int, bool>();
+
+        /// <summary>A Character prefab that is not a player. False (and not remembered) while prefabs are not loaded.</summary>
+        private static bool IsCreaturePrefab(int prefabHash)
+        {
+            if (s_creaturePrefab.TryGetValue(prefabHash, out bool known)) return known;
+            GameObject prefab = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(prefabHash) : null;
+            if (prefab == null) return false;
+            bool creature = prefab.GetComponent<Character>() != null && prefab.GetComponent<Player>() == null;
+            s_creaturePrefab[prefabHash] = creature;
+            return creature;
+        }
+
+        /// <summary>
+        /// 1.1.1: what O9 may take from an owner who is present: a creature that is not alerted, has no target, carries
+        /// no rider and follows nobody. All four are ZDO fields the owner's game keeps up to date, so this works on a
+        /// bare server with nothing instantiated.
+        /// <para>
+        /// Fights are left alone on purpose. RPC_ZDOData takes a newer DataRevision together with whatever owner that
+        /// packet names, even an older one, so the old owner's last updates can briefly undo a hand-over; for a
+        /// wandering creature that is a small step, in a fight it could undo damage. Everything that is not a creature
+        /// (trees, rocks, buildings) gains nothing from a better ping and would be re-sent to everyone by the thousand.
+        /// </para>
+        /// </summary>
+        private static bool IsCalmCreature(ZDO zdo) =>
+            IsCreaturePrefab(zdo.GetPrefab()) &&
+            !zdo.GetBool(ZDOVars.s_alert) &&
+            !zdo.GetBool(ZDOVars.s_haveTargetHash) &&
+            zdo.GetLong(ZDOVars.s_user, 0L) == 0L &&
+            string.IsNullOrEmpty(zdo.GetString(ZDOVars.s_follow));
+
         private static bool IsExcluded(ZDO zdo)
         {
             // Container in-use: a real ZDO field (SERVER:121873/121877, `m_nview.GetZDO().Set/GetInt(ZDOVars.s_inUse, ...)`)
@@ -136,35 +203,6 @@ namespace NoodlesMcDoodles.Ownership
             // to the riding player's id on grant). Read directly rather than via Sadle.HaveValidUser() (a live
             // component method) for the same "works with no instance" reason.
             if (zdo.GetLong(ZDOVars.s_user, 0L) != 0L) return true;
-
-            // WP3 FIX (Finding 4, CRITICAL -- safety-net spec.json WP3 / SAA final.md WP-0, ranked above O11's
-            // own work): confirmed via RunReassignmentPass's own sighting loop that, with no check here at all,
-            // two players standing near each other put BOTH avatars into s_sightingsThisTick with 2+ sighting
-            // uids -- if the current owner (one of the players) has materially worse RTT than the other, O9
-            // would, after dwell, propose reassigning a LIVE CONNECTED PLAYER'S OWN AVATAR ZDO to a different
-            // player's session. General, durable layer: the owner is a currently-connected peer AND this ZDO
-            // is inside THAT PEER'S OWN currently-reported active area -- reimplements vanilla's own private
-            // `ZDOMan.IsInPeerActiveArea`'s peer branch (SERVER:76934-76946: `GetPeer(uid)` -> `null` ->
-            // `false`; else `ZNetScene.InActiveArea(point, peer.GetRefPos())`) via the PUBLIC InActiveArea
-            // overload, since the private method itself isn't reachable from here. A player's own active area
-            // always covers their own position, so this alone already excludes their avatar whenever they're
-            // genuinely connected and not badly stale -- and it generalizes for free to any object a present
-            // peer is actively near, not just their own body. Categorical belt-and-suspenders companion just
-            // below (prefab.GetComponent<Player>()) covers the residual gap this leaves open: a brief
-            // disconnect-race window where GetPeer(owner) returns null, or a stale/degraded refPos that
-            // transiently reports "not in active area" for what is, in fact, this exact live player's own
-            // body -- neither should assume "safe to reassign" for a Player ZDO merely because the presence
-            // check above didn't fire this one tick.
-            long owner = zdo.GetOwner();
-            if (owner != 0L)
-            {
-                ZNetPeer ownerPeer = ZNet.instance?.GetPeer(owner);
-                if (ownerPeer != null && ZNetScene.InActiveArea(zdo.GetPosition(), ownerPeer.GetRefPos()))
-                {
-                    Telemetry.GetCounter("ownership.o9.ownerActiveAreaExclusions").Increment();
-                    return true;
-                }
-            }
 
             // Ship (m_players, SERVER:140293) and Vagon (InUse() -> m_container.IsInUse() || IsAttached(),
             // SERVER:147563-147569) both confirmed this pass to track "in use" ONLY in live, in-memory component
@@ -184,7 +222,7 @@ namespace NoodlesMcDoodles.Ownership
                 // WP3 FIX (Finding 4): categorical, unconditional -- a Player ZDO is NEVER a reassignment
                 // candidate, full stop, matching this file's own established categorical-exclusion shape for
                 // Ship/Vagon/TerrainComp one line below. Checked first (before those) precisely because this
-                // is the invariant that actually matters here: the owner-active-area check above is the
+                // is the invariant that actually matters here: the present-owner check (OwnerIsPresent) is the
                 // primary, durable protection, but it depends on live peer/refPos state; this one depends on
                 // nothing but the prefab itself, so it still holds even in the disconnect-race/stale-refPos
                 // edge cases that check's own remarks name.
@@ -273,6 +311,7 @@ namespace NoodlesMcDoodles.Ownership
             float marginMs = Mathf.Clamp(s_rttMarginMs.Value, 10f, 100f);
             float requiredDwell = Mathf.Clamp(s_rttDwellSeconds.Value, 2f, 30f);
             float now = Time.realtimeSinceStartup;
+            int switches = 0;
 
             foreach (var kv in s_sightingsThisTick)
             {
@@ -310,6 +349,15 @@ namespace NoodlesMcDoodles.Ownership
                 float currentOwnerRtt = currentOwnerPeer != null ? RttTracker.Smoothed(currentOwnerPeer) : -1f;
                 if (currentOwnerRtt < 0f) { s_dwell.Remove(zdoid); continue; } // no RTT data for the current owner yet
 
+                // 1.1.1: see OwnerIsPresent. O10 never takes from a present owner; O9 only a calm creature.
+                bool ownerPresent = OwnerIsPresent(zdo, currentOwnerPeer);
+                if (ownerPresent && !IsCalmCreature(zdo))
+                {
+                    Telemetry.GetCounter("ownership.o9.ownerActiveAreaExclusions").Increment();
+                    s_dwell.Remove(zdoid);
+                    continue;
+                }
+
                 // O10 EXTENSION: "propose sessionId instead" (redesign proposals[1].mechanics) -- checked BEFORE
                 // O9's own best-peer search below, so a genuine far-regime candidacy (every sighting peer far,
                 // AND ZoneSim actually simulating this zone right now) takes priority over O9's ordinary margin
@@ -319,7 +367,7 @@ namespace NoodlesMcDoodles.Ownership
                 // redesign's playerBenefit section describes.
                 long candidateUid = 0L;
                 bool viaO10 = false;
-                if (O10SharedAreaOwnership.Active)
+                if (O10SharedAreaOwnership.Active && !ownerPresent)
                 {
                     Vector2s zone = ZoneSystem.GetZone(zdo.GetPosition());
                     if (O10SharedAreaOwnership.ZoneSimReady(zone) &&
@@ -350,6 +398,10 @@ namespace NoodlesMcDoodles.Ownership
                         if (uid == currentOwner) continue;
                         ZNetPeer peer = ZNet.instance.GetPeer(uid);
                         if (peer == null) continue;
+                        // 1.1.1: a "sighting" is every zone vanilla looks at, which reaches further than the area a player
+                        // really simulates. Handing something over out there would only make vanilla release it again on
+                        // the next pass, and O9 hand it over again 5 s later, for as long as it stands on that edge.
+                        if (!ZNetScene.InActiveArea(zdo.GetPosition(), peer.GetRefPos())) continue;
                         float rtt = RttTracker.Smoothed(peer);
                         if (rtt < 0f) continue;
                         if (rtt < bestRtt) { bestRtt = rtt; bestUid = uid; }
@@ -388,11 +440,16 @@ namespace NoodlesMcDoodles.Ownership
                     if (!O10SharedAreaOwnership.O10Armed) continue;
                 }
                 else if (!O9Armed) continue;
+                else if (switches >= MaxSwitchesPerPass) continue; // dwell kept: its turn comes in a later pass
 
                 // Seam #1 (ReclaimGate): both O9 and O10's player->server direction are exactly the "take an
                 // object from a PRESENT player" case this seam exists for (the current owner is, by
                 // construction, one of this tick's sighting peers). With no active guard this always refuses.
-                if (!ReclaimGate.AllowReclaim(zdo, out string reason))
+                // 1.1.1: not asked for O9's calm creatures. The gate protects against the SERVER taking something from a
+                // player mid-use; its creature test wants 5 s without any change, which a walking creature never gives.
+                // IsCalmCreature (no fight, no rider, nobody followed) is the test for player to player.
+                bool calmCreature = ownerPresent && !candidateIsServer;
+                if (!calmCreature && !ReclaimGate.AllowReclaim(zdo, out string reason))
                 {
                     Telemetry.GetCounter(candidateIsServer
                         ? "ownership.o10.reclaimGateRefused"
@@ -417,6 +474,7 @@ namespace NoodlesMcDoodles.Ownership
                     else
                     {
                         Telemetry.GetCounter("ownership.o9.switches").Increment();
+                        switches++;
                     }
                 }
                 // A `false` result already incremented ownership.setOwnerVetoed inside AuthorizedSetOwner itself.
@@ -431,6 +489,12 @@ namespace NoodlesMcDoodles.Ownership
             // now rather than leave the hold (and the G3-L1 protection it grants) stuck until the object is
             // sighted again, which may be never.
             ReconcileStaleO10Holds();
+
+            // 1.1.1: O9 now really hands things over, so its own tables need tidying even with ServerRunsWorld off (the
+            // claim cycle that used to sweep the grace table does not run then). A creature nobody saw this pass starts
+            // its dwell afresh when it comes back, instead of switching at once on an old timer.
+            DropUnsightedDwell();
+            ZoneClaimSweep.ClaimGraceTracker.SweepStale();
 
             // Set every tick RunReassignmentPass itself runs (i.e. whenever O9 or O10 is active) -- 0 whenever
             // O10 has never claimed anything (O10 off, or on but never yet far-regime-eligible), matching
@@ -808,8 +872,8 @@ namespace NoodlesMcDoodles.Ownership
                     "Arizona<->New Jersey jitter -- see ownership.o9.switches vs switchesConsideredButSuppressed.",
                     new AcceptableValueRange<float>(2f, 30f)));
 
-            PatchRegistry.Register("O9", typeof(Patch_ZDOMan_ReleaseNearbyZDOS_SightingCapture), PatchSide.Both);
-            PatchRegistry.Register("O9", typeof(Patch_ZDOMan_ReleaseZDOS_O9Policy), PatchSide.Both);
+            PatchRegistry.Register("O9", typeof(Patch_ZDOMan_ReleaseNearbyZDOS_SightingCapture), PatchSide.Both, "O9", "O10");
+            PatchRegistry.Register("O9", typeof(Patch_ZDOMan_ReleaseZDOS_O9Policy), PatchSide.Both, "O9", "O10");
 
             // L2 (deployment-modes review, 2026-09-28): same seam as OwnershipAuthority's own registration in
             // SimulationDistanceCeiling.cs -- DeploymentLog checks this instead of O9Armed directly.

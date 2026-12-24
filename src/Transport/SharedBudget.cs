@@ -63,13 +63,15 @@ namespace NoodlesMcDoodles.Transport
                     "it: enough to keep Steam fed until that player's next send, never below 10240, never above this. " +
                     "A player whose line only manages vanilla's rate keeps vanilla's budget, because a bigger one would " +
                     "just queue data ahead of everything else. Default 64 KiB feeds T1's 1 MiB/s at vanilla's 50 ms " +
-                    "send tick. With T9 off every call uses this value. Safe range 10240-131072.",
+                    "send tick. With T9 off every Steam connection uses this value. Crossplay (PlayFab) connections " +
+                    "always keep vanilla's 10240. Safe range 10240-131072.",
                     new AcceptableValueRange<int>(MinInnerBudgetBytes, HardCeilingBytes)));
 
             Q4CongestionFloorBytesConfig = NoodlesConfig.File.Bind("Transport", "Q4_CongestionFloorBytes", 4096,
                 new ConfigDescription(
                     "Congestion floor (bytes). ZDOMan.SendZDOs skips this peer for this call when the " +
-                    "remaining budget (InnerBudget - GetSendQueueSize()) drops below this.",
+                    "remaining budget (InnerBudget - GetSendQueueSize()) drops below this. Steam connections only; " +
+                    "crossplay (PlayFab) connections keep vanilla's 2048.",
                     new AcceptableValueRange<int>(512, 8192)));
 
             Q12FramingMarginBytesConfig = NoodlesConfig.File.Bind("Transport", "Q12_FramingMarginBytes", 4096,
@@ -146,6 +148,7 @@ namespace NoodlesMcDoodles.Transport
             get
             {
                 if (!EligibleForThisProcess() || !Q4.Active) return VanillaCongestionFloorBytes;
+                if (PeerBudget.CurrentIsNotSteam) return VanillaCongestionFloorBytes; // crossplay link: see PeerBudget
                 return Q4CongestionFloorBytesConfig.Value;
             }
         }

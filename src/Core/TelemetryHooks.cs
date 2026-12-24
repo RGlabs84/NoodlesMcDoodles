@@ -90,6 +90,7 @@ namespace NoodlesMcDoodles.Core
             static void Prefix(out Stopwatch __state)
             {
                 __state = Stopwatch.StartNew();
+                PerformanceGuard.NoteWorldSave();
             }
 
             static void Postfix(Stopwatch __state)

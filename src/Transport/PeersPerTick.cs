@@ -154,10 +154,9 @@ namespace NoodlesMcDoodles.Transport
     {
         private const float EwmaAlpha = 0.1f;
 
-        // ~25ms: comfortably inside a dedicated server's own tick budget (Valheim's fixed-step default is
-        // 50Hz/20ms; this floor is deliberately looser so ordinary jitter never trips the backoff, only sustained
-        // pressure does).
-        private const float HealthyFrameSeconds = 1f / 40f;
+        // 1.1.1: 40 ms (FrameTiming.HotFrameMs). Was 25 ms, but a dedicated server is capped at 30 frames a second, so
+        // an idle one reads 33.3 ms and was always "over budget": a ceiling of 2 gave 1 (vanilla), 4 gave 2.
+        internal const float HealthyFrameSeconds = (float)(Core.FrameTiming.HotFrameMs / 1000.0);
 
         private static float s_ewmaFrameSeconds = HealthyFrameSeconds;
 
@@ -169,12 +168,17 @@ namespace NoodlesMcDoodles.Transport
             float dt = Time.unscaledDeltaTime;
             if (dt > 0f) s_ewmaFrameSeconds += EwmaAlpha * (dt - s_ewmaFrameSeconds);
 
-            if (s_ewmaFrameSeconds <= HealthyFrameSeconds) return ceiling; // healthy: use the full ceiling
+            return PeersFor(ceiling, s_ewmaFrameSeconds);
+        }
 
-            // Under sustained pressure, back off proportionally to how far over budget the frame is — never
-            // below 1 (vanilla's own effective rate), never above the configured ceiling.
-            float overBy = s_ewmaFrameSeconds / HealthyFrameSeconds;
-            return Mathf.Clamp(Mathf.FloorToInt(ceiling / overBy), 1, ceiling);
+        /// <summary>
+        /// The rule itself, free of Unity so tools/rules-test can call it: the full ceiling while frames are healthy,
+        /// then fewer in proportion to how far over the limit the frame is, never below 1 (vanilla's own rate).
+        /// </summary>
+        internal static int PeersFor(int ceiling, float meanFrameSeconds)
+        {
+            if (meanFrameSeconds <= HealthyFrameSeconds) return ceiling;
+            return Math.Max(1, Math.Min(ceiling, (int)(ceiling * HealthyFrameSeconds / meanFrameSeconds)));
         }
     }
 

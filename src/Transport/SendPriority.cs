@@ -45,7 +45,7 @@ namespace NoodlesMcDoodles.Transport
             // process that IS authoritative), unlike every sibling M1 lever in this directory (Q2, T1/T2/T3),
             // which all use PatchSide.Both plus a runtime `IsServer()` guard in the prefix instead. Matching that
             // established pattern here too.
-            PatchRegistry.Register("Transport.Q6", typeof(Patch_ZDOMan_ServerSortSendZDOS_ZoneBias), PatchSide.Both);
+            PatchRegistry.Register("Transport.Q6", typeof(Patch_ZDOMan_ServerSortSendZDOS_ZoneBias), PatchSide.Both, "Transport.Q6");
         }
     }
 

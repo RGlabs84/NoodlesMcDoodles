@@ -28,6 +28,9 @@ namespace NoodlesMcDoodles.Core
         /// <summary>The live, fully-resolved gate every patch should check.</summary>
         public bool Active => KillSwitch.Enabled && _config.Value && !_forcedOff;
 
+        /// <summary>1.1.1: raised when the config value changes, on whatever thread BepInEx used. For <see cref="PatchRegistry"/>.</summary>
+        internal event Action ConfigChanged;
+
         /// <summary>The raw config value, ignoring the kill switch and any force-off — for status/diagnostic display only.</summary>
         public bool ConfiguredOn => _config.Value;
 
@@ -72,6 +75,7 @@ namespace NoodlesMcDoodles.Core
         {
             Name = name;
             _config = config;
+            _config.SettingChanged += (_, __) => ConfigChanged?.Invoke();
         }
 
         /// <summary>

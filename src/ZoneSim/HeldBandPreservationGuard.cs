@@ -237,8 +237,8 @@ namespace NoodlesMcDoodles.ZoneSim
         /// (<see cref="ZoneClaimSweep.AnyPeerWithinPaddedActiveArea"/>, ~160 m from the zone centre), which is
         /// wider than what any player's game ever runs: between ~96 m and ~160 m from a player the server kept
         /// applying non-player damage (falling logs, creatures, fire) that vanilla would never have simulated at
-        /// all, and the Destroy catcher below, sharing this predicate, stayed silent there. INIGO's new
-        /// portal_wood was destroyed while server-held with INIGO ~130-160 m away (128 m+ per OwnershipLossWatch,
+        /// all, and the Destroy catcher below, sharing this predicate, stayed silent there. a player's new
+        /// portal_wood was destroyed while server-held with the player ~130-160 m away (128 m+ per OwnershipLossWatch,
         /// inside the padded radius per the silent catcher). Where a player's own game would simulate,
         /// gameplay stays fully normal, exactly as before.
         /// </summary>

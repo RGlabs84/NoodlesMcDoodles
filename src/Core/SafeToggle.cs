@@ -44,7 +44,7 @@ namespace NoodlesMcDoodles.Core
                 Telemetry.Counters.SafeToggleRefusedDiskSpace.Increment();
 
                 // AutoStandDown trigger #2 (doc 02 Hook 5): trip only on the SECOND consecutive failure, not
-                // the first — archserver also autosaves two other Valheim servers, so a single I/O blip must
+                // the first — the host also autosaves two other Valheim servers, so a single I/O blip must
                 // not stand down the mod that's supposed to be fixing the Arizona problem.
                 if (s_diskGuardConsecutiveFailures >= 2)
                 {

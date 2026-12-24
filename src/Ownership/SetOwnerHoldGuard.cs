@@ -338,7 +338,7 @@ namespace NoodlesMcDoodles.Ownership
                     "could leave one ZDOID un-ownable before an operator is warned in the log.",
                     new AcceptableValueRange<float>(5f, 60f)));
 
-            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDO_SetOwner_HoldGuard), PatchSide.Both);
+            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDO_SetOwner_HoldGuard), PatchSide.Both, "OwnershipAuthority", "O9", "O10");
 
             // CORE-API.md cross-module seam: every OTHER module that changes ownership (and O8/O9 in this one)
             // gets the hold-guard + postcondition-check guarantee through this, not by calling zdo.SetOwner directly.

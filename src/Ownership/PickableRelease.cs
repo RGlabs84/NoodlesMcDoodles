@@ -224,7 +224,7 @@ namespace NoodlesMcDoodles.Ownership
         // review (1.0.11): a release another mod refuses (e.g. a door GetOffMyLawn's DoorCloser holds) is not
         // retried for RefusedBackoffSeconds. 1.0.12: a refused release (a hand-back to nobody) no longer counts toward
         // ownership.setOwnerVetoed at all (see SetOwnerHoldGuard.AuthorizedSetOwner): on live Proxima 57 refused
-        // releases in 60 s (Wonderland holding INIGO's harvested onions) tripped ModeQuarantine and left the server in
+        // releases in 60 s (Wonderland holding a player's harvested onions) tripped ModeQuarantine and left the server in
         // SharedFar for a day.
         private const float RefusedBackoffSeconds = 120f;
         private static readonly Dictionary<ZDOID, float> s_refusedUntil = new Dictionary<ZDOID, float>();

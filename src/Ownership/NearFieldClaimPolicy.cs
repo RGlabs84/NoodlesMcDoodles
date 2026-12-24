@@ -398,10 +398,10 @@ namespace NoodlesMcDoodles.Ownership
         /// <summary>
         /// 1.0.11 (live Proxima 2026-10-01). True when this piece's ZDOID was minted by a client that is still
         /// connected: vanilla <c>ZDOMan.CreateNewZDO</c> uses the creating process's own session id as the
-        /// ZDOID's UserID, and a connected peer's <c>m_uid</c> is that same id (live: INIGO's character
+        /// ZDOID's UserID, and a connected peer's <c>m_uid</c> is that same id (live: a player's character
         /// -571950909:1 and new portal -571950909:1454, peer uid -571950909). Such a piece was placed this session
         /// by someone still online, so near-field it stays with whoever vanilla gives it to (its builder while
-        /// near), exactly as in vanilla. INIGO's portal was claimed by the server moments after INIGO stepped
+        /// near), exactly as in vanilla. a player's portal was claimed by the server moments after the player stepped
         /// away and was destroyed while server-held. Older pieces and pieces in the far band are unaffected.
         /// </summary>
         internal static bool IsFreshBuildOfConnectedPeer(ZDO zdo)

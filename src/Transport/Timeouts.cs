@@ -26,6 +26,18 @@ namespace NoodlesMcDoodles.Transport
         // class's own doc comment) — the value m_pingInterval holds whenever nothing has ever reasserted it.
         private const float VanillaPingIntervalSec = 1f;
 
+        /// <summary>Vanilla's own timeout on a crossplay (PlayFab) session: ZRpc.SetLongTimeout(true).</summary>
+        internal const float VanillaPlayFabTimeoutSec = 90f;
+
+        private static bool OnPlayFab => ZNet.m_onlineBackend == OnlineBackendType.PlayFab;
+
+        /// <summary>
+        /// 1.1.1: what T4 writes. On a crossplay session never less than vanilla's own 90 s: the setting's default (30)
+        /// undercut it there and dropped players who load slowly. Free of Unity so tools/rules-test can call it.
+        /// </summary>
+        internal static float EffectiveTimeoutSec(float configured, bool onPlayFab) =>
+            onPlayFab ? Math.Max(configured, VanillaPlayFabTimeoutSec) : configured;
+
         public static void Reassert()
         {
             if (!TransportLeverConfig.T4.Active) return;
@@ -44,7 +56,8 @@ namespace NoodlesMcDoodles.Transport
             // Publicizer's compile-time-only visibility the same defensive way Core's own ZNetHelpers does for
             // GetPeer, rather than relying on direct field syntax against the real (still-private) runtime DLL.
             AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_pingInterval") = TransportLeverConfig.T4_PingIntervalSec.Value;
-            AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_timeout") = TransportLeverConfig.T4_TimeoutSec.Value;
+            AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_timeout") =
+                EffectiveTimeoutSec(TransportLeverConfig.T4_TimeoutSec.Value, OnPlayFab);
 
             Telemetry.GetCounter("transport_t4_reasserted").Increment();
         }
@@ -62,10 +75,12 @@ namespace NoodlesMcDoodles.Transport
         public static void RevertToVanilla()
         {
             AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_pingInterval") = VanillaPingIntervalSec;
-            ZRpc.SetLongTimeout(false); // vanilla's own call; resets m_timeout to 30f, matching ZNet.Start()'s own literal
+            // Vanilla's own call: 30 s on Steam (ZNet.Start()'s literal), 90 s on crossplay (what Accept/OnNetworkJoined
+            // set there). 1.1.1: was always 30, which cut connected crossplay players' time until the next join.
+            ZRpc.SetLongTimeout(OnPlayFab);
 
             Telemetry.GetCounter("transport_t4_reverted_to_vanilla").Increment();
-            NoodlesLog.Info("Transport T4: reverted ZRpc.m_pingInterval/m_timeout to vanilla's own 1.0s/30s.");
+            NoodlesLog.Info("Transport T4: reverted ZRpc.m_pingInterval/m_timeout to vanilla's own 1.0s/" + (OnPlayFab ? "90s (crossplay)." : "30s."));
         }
     }
 

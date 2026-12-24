@@ -27,7 +27,14 @@ namespace NoodlesMcDoodles.Core
             public string FeatureName;
             public Type PatchClass;
             public PatchSide Side;
+            public string[] NeededBy; // empty = always installed; see Register
         }
+
+        // 1.1.1: patch classes not installed at boot because nothing that needs them is switched on. Main thread only.
+        private static readonly List<Entry> s_waiting = new List<Entry>();
+
+        /// <summary>Patch classes left out at startup because their features are switched off (for the startup line).</summary>
+        internal static int WaitingCount => s_waiting.Count;
 
         private static readonly List<Entry> s_entries = new List<Entry>();
         private static Harmony s_harmony;
@@ -75,10 +82,67 @@ namespace NoodlesMcDoodles.Core
         /// passed to <see cref="Features.Register"/> so a patch failure can force that specific feature off
         /// (if no such flag is found, the failure is still logged and the class is still skipped/unpatched —
         /// it just can't be reflected in "noodles status").
+        /// <para>
+        /// 1.1.1: <paramref name="neededBy"/> names every feature flag this class does any work for. On a dedicated
+        /// server, a class whose flags are ALL off in the config is not installed at boot, and is installed the moment
+        /// one is switched on (live edits keep working). Even a hook that returns at once costs a call, and the ones
+        /// marked run per object per player per send round, or on every ownership change. Once installed a class stays
+        /// until restart: some finish work after being switched off (acks in flight, retried hand-backs). Mark a class
+        /// only if it does nothing at all while those flags have never been on. Leave it empty for everything else.
+        /// Clients always install everything: there the server's settings can turn a feature on.
+        /// </para>
         /// </summary>
-        public static void Register(string featureName, Type patchClass, PatchSide side = PatchSide.Both)
+        public static void Register(string featureName, Type patchClass, PatchSide side = PatchSide.Both, params string[] neededBy)
         {
-            s_entries.Add(new Entry { FeatureName = featureName, PatchClass = patchClass, Side = side });
+            s_entries.Add(new Entry { FeatureName = featureName, PatchClass = patchClass, Side = side, NeededBy = neededBy });
+        }
+
+        /// <summary>
+        /// The rule for leaving a patch class out, free of game types so tools/rules-test can call it. An unknown flag
+        /// (null) counts as on: when in doubt, install.
+        /// </summary>
+        internal static bool CanWait(bool dedicatedServer, string[] neededBy, Func<string, bool?> configuredOn)
+        {
+            if (!dedicatedServer || neededBy == null || neededBy.Length == 0) return false;
+            foreach (string name in neededBy)
+            {
+                if (configuredOn(name) != false) return false;
+            }
+            return true;
+        }
+
+        private static bool CanWait(Entry entry) =>
+            CanWait(Side.IsDedicatedServerProcess, entry.NeededBy, name => Features.Find(name)?.ConfiguredOn);
+
+        /// <summary>Installs every waiting class one of whose features is now switched on. Main thread (queued by a config change).</summary>
+        private static void InstallNowNeeded()
+        {
+            foreach (var entry in s_waiting.ToArray())
+            {
+                if (CanWait(entry)) continue;
+                s_waiting.Remove(entry);
+                try
+                {
+                    if (ApplyOne(entry))
+                        NoodlesLog.Info($"feature '{entry.FeatureName}' was switched on: installed {entry.PatchClass.Name}.");
+                }
+                catch (Exception e)
+                {
+                    NoodlesLog.Error($"feature '{entry.FeatureName}' ({entry.PatchClass.FullName}): error while patching " +
+                        $"after it was switched on; it stays disabled: {e}");
+                    UnpatchClass(entry);
+                    Features.Find(entry.FeatureName)?.ForceOff($"patching error: {e.GetType().Name}");
+                }
+            }
+        }
+
+        private static void WatchWaiting()
+        {
+            foreach (string name in s_waiting.SelectMany(e => e.NeededBy).Distinct())
+            {
+                FeatureFlag flag = Features.Find(name);
+                if (flag != null) flag.ConfigChanged += () => MainThreadDispatcher.Enqueue(InstallNowNeeded);
+            }
         }
 
         /// <summary>
@@ -102,6 +166,7 @@ namespace NoodlesMcDoodles.Core
             {
                 if (entry.Side == PatchSide.ServerOnly && !isServer) { skippedWrongSide++; continue; }
                 if (entry.Side == PatchSide.ClientOnly && isServer) { skippedWrongSide++; continue; }
+                if (CanWait(entry)) { s_waiting.Add(entry); continue; }
 
                 bool ok;
                 try
@@ -145,7 +210,9 @@ namespace NoodlesMcDoodles.Core
             FeaturesFailed = failedFeatures.Count;
 
             NoodlesLog.Verbose($"PatchRegistry: {applied} feature(s) patched, {failed} failed to patch, " +
-                $"{skippedWrongSide} skipped (wrong side, dedicated-server={isServer}).");
+                $"{skippedWrongSide} skipped (wrong side, dedicated-server={isServer}), {s_waiting.Count} not installed " +
+                $"because they are switched off{(s_waiting.Count == 0 ? "" : ": " + string.Join(", ", s_waiting.Select(e => e.PatchClass.Name)))}.");
+            WatchWaiting();
         }
 
         private static bool ApplyOne(Entry entry)

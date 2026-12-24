@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "no_visuals": {
+    "kind": "no-visuals",
+    "reason": "The owner's exception, 2026-12-23: \"exception granted, no pictures needed for v4.x readme\". The work is done on the server; the one thing a player can open is the optional F6 status panel, which the page describes in words and which this version did not change."
+  }
+}

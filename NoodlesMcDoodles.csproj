@@ -12,11 +12,15 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AssemblyName>NoodlesMcDoodles</AssemblyName>
     <RootNamespace>NoodlesMcDoodles</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
     <Optimize>true</Optimize>
     <DebugType>portable</DebugType>
+    <!-- Every package ships the PDB that matches its DLL, and neither may carry a home folder (libs-Tools/pdb_match.py). -->
+    <PathMap>$(MSBuildProjectDirectory)=NoodlesMcDoodles,$(NuGetPackageRoot)=/_/nuget/</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <OutputPath>bin/</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>

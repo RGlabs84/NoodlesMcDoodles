@@ -816,7 +816,7 @@ namespace NoodlesMcDoodles.Ownership
             // cost) is now played by ClaimScanner's own ClaimScanBudgetMs, a wall-clock budget rather than a
             // zone count -- see that file's Init for the replacement config key.
 
-            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDOMan_IsInPeerActiveArea_ServerHold), PatchSide.Both);
+            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDOMan_IsInPeerActiveArea_ServerHold), PatchSide.Both, "OwnershipAuthority", "O10");
             PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDOMan_ReleaseZDOS_Cadence), PatchSide.Both);
             PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDOMan_ReleaseZDOS_ClaimPass), PatchSide.Both);
 

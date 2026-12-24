@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Test only, never packed. Two stand-in players on a throwaway headless server: see TwoPlayerTest.cs. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>TwoPlayerTest</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.1" PrivateAssets="all" />
+    <Reference Include="BepInEx"><HintPath>..\..\..\libs-Tools\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="assembly_valheim"><HintPath>..\..\..\libs-Tools\1.0\server\assembly_valheim.dll</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
+    <Reference Include="assembly_utils"><HintPath>..\..\..\libs-Tools\1.0\server\assembly_utils.dll</HintPath><Publicize>true</Publicize><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>..\..\..\libs-Tools\1.0\server\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>..\..\..\libs-Tools\1.0\server\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -215,7 +215,7 @@ namespace NoodlesMcDoodles.Ownership
             return false;
         }
 
-        // 1.0.11 (live Proxima 2026-10-01: INIGO's new portal_wood was destroyed while server-held and was filed
+        // 1.0.11 (live Proxima 2026-10-01: a player's new portal_wood was destroyed while server-held and was filed
         // under this watcher's "expected" line, one per 30 s, with no clue to what destroyed it). A PLAYER-BUILT
         // object (ZDOVars.s_creator != 0) destroyed while server-held with nobody near is never routine, so it
         // gets its own counter and an unthrottled warning (capped per session) naming the caller chain.
@@ -364,8 +364,8 @@ namespace NoodlesMcDoodles.Ownership
             // No feature flag of its own: pure observation, same reasoning as TelemetryHooks.cs (gates on
             // KillSwitch.Enabled directly) -- and both watchers are naturally inert whenever ServerZoneMembership
             // is empty, i.e. whenever OwnershipAuthority.Active is off, with no separate check needed.
-            PatchRegistry.Register("OwnershipLossWatch.RevisionScan", typeof(Patch_ZDOMan_ReleaseZDOS_RevisionScan), PatchSide.Both);
-            PatchRegistry.Register("OwnershipLossWatch.DestroyWatch", typeof(Patch_ZDOMan_DestroyZDO_LossWatch), PatchSide.Both);
+            PatchRegistry.Register("OwnershipLossWatch.RevisionScan", typeof(Patch_ZDOMan_ReleaseZDOS_RevisionScan), PatchSide.Both, "OwnershipAuthority", "O10");
+            PatchRegistry.Register("OwnershipLossWatch.DestroyWatch", typeof(Patch_ZDOMan_DestroyZDO_LossWatch), PatchSide.Both, "OwnershipAuthority", "O10");
 
             KillSwitch.RegisterFlushCallback("Ownership.LossWatch", ClearRevisionState);
         }

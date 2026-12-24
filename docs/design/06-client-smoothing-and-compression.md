@@ -739,7 +739,7 @@ is not a dependency of it.
   here only because `research/11` derived it while researching the same code paths.
 - **Other mods.** `ZSyncTransform.ClientSync`/`SyncPosition` are exactly the kind of method a "smooth
   movement"-style Thunderstore mod might already target — **[unverified]**, no specific conflicting mod was
-  checked against the live server's actual plugin set (`/home/rohan/ArchShare/ProximaMaxi/BepInEx/plugins/`)
+  checked against the live server's actual plugin set (`<server>/ProximaMaxi/BepInEx/plugins/`)
   in this pass. `ZDOMan.SendZDOs`/`RPC_PeerInfo` carry the same already-documented `Q1`/`Q2`/`Q3` collision risk
   class this project's catalog already tracks. Mitigation for both: Harmony patch-priority ordering plus a
   startup `Harmony.GetPatchInfo` check that logs loudly and prefers disabling this project's own patch over

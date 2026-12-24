@@ -6,7 +6,7 @@ using NoodlesMcDoodles.Core;
 namespace NoodlesMcDoodles.Ownership
 {
     /// <summary>
-    /// 1.0.11 diagnostic (live Proxima 2026-10-01): during INIGO's 17-minute session vanilla logged
+    /// 1.0.11 diagnostic (live Proxima 2026-10-01): during a player's 17-minute session vanilla logged
     /// "Failed to find rpc method 1130726949" nine times (RPC_Damage, five of them within four seconds) and once
     /// for 1663900104 (RPC_OnHit): a player's hit reached the server's copy of an object the server owned, and
     /// that copy had never registered the handler (Destructible/MineRock5/WearNTear/Character register

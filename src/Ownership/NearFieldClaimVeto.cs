@@ -183,8 +183,8 @@ namespace NoodlesMcDoodles.Ownership
         [NoodlesModuleInit]
         internal static void Init()
         {
-            PatchRegistry.Register("OwnershipAuthority", typeof(NearFieldClaimVeto), PatchSide.Both);
-            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDOMan_ReleaseNearbyZDOS_ServerPassMark), PatchSide.Both);
+            PatchRegistry.Register("OwnershipAuthority", typeof(NearFieldClaimVeto), PatchSide.Both, "OwnershipAuthority");
+            PatchRegistry.Register("OwnershipAuthority", typeof(Patch_ZDOMan_ReleaseNearbyZDOS_ServerPassMark), PatchSide.Both, "OwnershipAuthority");
         }
     }
 

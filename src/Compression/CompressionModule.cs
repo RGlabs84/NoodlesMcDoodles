@@ -64,8 +64,8 @@ namespace NoodlesMcDoodles.Compression
             ConfigSyncRpc.RegisterSyncedValue(SyncKeyAckTimeoutMs, () => s_ackTimeoutMsConfig.Value.ToString(CultureInfo.InvariantCulture));
 
             PatchRegistry.Register("ZdoCompression", typeof(Patch_ZDOMan_AddPeer), PatchSide.Both);
-            PatchRegistry.Register("ZdoCompression", typeof(Patch_ZDOMan_SendZDOs), PatchSide.Both);
-            PatchRegistry.Register("ZdoCompression", typeof(Patch_ZDOPeer_ShouldSend), PatchSide.Both);
+            PatchRegistry.Register("ZdoCompression", typeof(Patch_ZDOMan_SendZDOs), PatchSide.Both, "ZdoCompression");
+            PatchRegistry.Register("ZdoCompression", typeof(Patch_ZDOPeer_ShouldSend), PatchSide.Both, "ZdoCompression");
             PatchRegistry.Register("ZdoCompression", typeof(CompressionState.Patch_ZNet_Disconnect_CompressionCleanup), PatchSide.Both);
 
             // Live-authority feature (holds per-peer in-flight state whose absence must be safe): flush on the

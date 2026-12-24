@@ -111,7 +111,8 @@ namespace NoodlesMcDoodles.Transport
             T4_TimeoutSec = cfg.Bind("Transport", "T4_TimeoutSec", 30.0f,
                 new ConfigDescription("T4: ZRpc.m_timeout, reasserted the same way. Vanilla clobbers this to 30s " +
                     "at ZNet.Start and to 90s on every PlayFab join/accept, not just the first. Default matches " +
-                    "vanilla's own 30s; raise it for more patience before a laggy-but-alive player disconnects.",
+                    "vanilla's own 30s; raise it for more patience before a laggy-but-alive player disconnects. A " +
+                    "crossplay server never uses less than vanilla's own 90s there.",
                     new AcceptableValueRange<float>(30.0f, 90.0f)));
 
             T5_SendBufferBytes = cfg.Bind("Transport", "T5_SendBufferBytes", 131072,

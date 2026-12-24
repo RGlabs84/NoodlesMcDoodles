@@ -34,6 +34,45 @@ namespace NoodlesMcDoodles.Core
             public ConfigFile Config;
             public FileSystemWatcher Watcher;
             public System.Threading.Timer DebounceTimer;
+            private string _seen; // the text we last loaded or wrote ourselves
+
+            private string Read()
+            {
+                try { return File.ReadAllText(Config.ConfigFilePath); }
+                catch (IOException) { return null; } // being replaced right now: the next look sees the new one
+                catch (UnauthorizedAccessException) { return null; }
+            }
+
+            /// <summary>The file on disk is not what we last loaded or wrote. Compares the text: times can be too coarse.</summary>
+            public bool ChangedOutside()
+            {
+                string now = Read();
+                return now != null && now != _seen;
+            }
+
+            public void MarkSeen() => _seen = Read() ?? _seen;
+        }
+
+        // 1.1.1: how often the files themselves are looked at, whatever the watcher says. See Poll.
+        private const float PollSeconds = 3f;
+        private static float s_nextPoll;
+
+        /// <summary>
+        /// 1.1.1: a plain look at both files every few seconds, from the heartbeat. The watcher alone missed every edit that
+        /// REPLACES the file (write a new one, rename it over the old: `sed -i`, many editors, some server panels): on
+        /// Linux a rename is only reported when FileName is among the filters, and it was not. That is added too, but a
+        /// watcher can also run out of handles or sit on a network share that reports nothing, and "Enabled = false" must
+        /// always arrive.
+        /// </summary>
+        internal static void Poll()
+        {
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (now < s_nextPoll) return;
+            s_nextPoll = now + PollSeconds;
+            foreach (Watch watch in s_watches)
+            {
+                if (watch.ChangedOutside()) Kick(watch);
+            }
         }
 
         private static readonly List<Watch> s_watches = new List<Watch>();
@@ -69,23 +108,26 @@ namespace NoodlesMcDoodles.Core
 
                 var watch = new Watch { Config = config };
                 watch.DebounceTimer = new System.Threading.Timer(OnDebounceElapsed, watch, Timeout.Infinite, Timeout.Infinite);
+                watch.MarkSeen();
+                // BepInEx saves the file before it raises this, so our own writes (a step back, an admin command, the save
+                // that follows a reload) are never read back as somebody else's edit.
+                config.SettingChanged += (_, __) => watch.MarkSeen();
+                s_watches.Add(watch); // before the watcher is made: the look every few seconds works without it
                 watch.Watcher = new FileSystemWatcher(dir, file)
                 {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
                 };
                 watch.Watcher.Changed += (_, __) => Kick(watch);
                 watch.Watcher.Created += (_, __) => Kick(watch);
                 watch.Watcher.Renamed += (_, __) => Kick(watch); // some editors write to a temp file then rename over the original
                 watch.Watcher.Error += (_, e) => NoodlesLog.Warning($"ConfigWatcher: watcher error ({file}): {e.GetException()}");
                 watch.Watcher.EnableRaisingEvents = true;
-                s_watches.Add(watch);
                 return true;
             }
             catch (Exception e)
             {
-                NoodlesLog.Warning($"ConfigWatcher: failed to start for '{path}' ({e.GetType().Name}: {e.Message}) — a " +
-                    "headless operator's raw edits to that file will not apply until the game/mod restarts. Non-fatal: " +
-                    "the mod otherwise runs normally.");
+                NoodlesLog.Warning($"ConfigWatcher: failed to start for '{path}' ({e.GetType().Name}: {e.Message}) — edits " +
+                    "to that file are still picked up by a look every few seconds.");
                 return false;
             }
         }
@@ -106,18 +148,32 @@ namespace NoodlesMcDoodles.Core
         {
             var watch = (Watch)state;
             // Runs on a ThreadPool thread (System.Threading.Timer callback) — marshal before touching Config.
-            MainThreadDispatcher.Enqueue(() =>
+            MainThreadDispatcher.Enqueue(() => LoadIfChanged(watch));
+        }
+
+        /// <summary>
+        /// Loads any outside edit that is waiting, now. Main thread. For code about to change a setting itself: BepInEx then
+        /// writes the whole file from memory, and an edit not loaded yet would be lost.
+        /// </summary>
+        internal static void LoadPendingNow()
+        {
+            foreach (Watch watch in s_watches) LoadIfChanged(watch);
+        }
+
+        private static void LoadIfChanged(Watch watch)
+        {
+            try
             {
-                try
-                {
-                    NoodlesLog.Info($"ConfigWatcher: external change to {Path.GetFileName(watch.Config.ConfigFilePath)} detected, reloading.");
-                    watch.Config.Reload();
-                }
-                catch (Exception e)
-                {
-                    NoodlesLog.PatchException("ConfigWatcher.Reload", e);
-                }
-            });
+                if (!watch.ChangedOutside()) return;
+                NoodlesLog.Info($"ConfigWatcher: external change to {Path.GetFileName(watch.Config.ConfigFilePath)} detected, reloading.");
+                watch.MarkSeen();
+                watch.Config.Reload();
+                PerformanceGuard.AfterOutsideEdit();
+            }
+            catch (Exception e)
+            {
+                NoodlesLog.PatchException("ConfigWatcher.Reload", e);
+            }
         }
 
         public static void Stop()

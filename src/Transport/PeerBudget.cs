@@ -48,6 +48,14 @@ namespace NoodlesMcDoodles.Transport
         /// <summary>The budget for the SendZDOs call in progress (bytes); 0 outside one. Main thread only.</summary>
         internal static int Current;
 
+        /// <summary>
+        /// 1.1.1: true while the SendZDOs call in progress is for a connection that is not Steam (crossplay). Q3 and Q4
+        /// both leave those at vanilla's 10240 / 2048: PlayFab counts its queue differently (a quarter of the bytes not
+        /// yet acknowledged), so Q4's higher floor cut a loading crossplay player's window from ~32 KB to ~24 KB, and
+        /// with T9 off or stood down Q3 handed them its full 64 KiB with nothing measuring whether the link keeps up.
+        /// </summary>
+        internal static bool CurrentIsNotSteam;
+
         private static int For(ZNetPeer peer, bool flush)
         {
             // CLIENT SIDE. After the 17:02 outage a plain client's own upload was pinned to vanilla's 10240
@@ -61,6 +69,8 @@ namespace NoodlesMcDoodles.Transport
             // closed: T9 no longer raises into a dead link (LinkGuard), a stalled link gets vanilla's 10240 below,
             // and the waiting part (what an RPC queues behind) stays one send tick at the proven rate. A flush (the
             // client's last send at disconnect) keeps vanilla's budget, and so does everything with Q13.Client off.
+            if (CurrentIsNotSteam) return SharedBudget.VanillaInnerBudgetBytes;
+
             bool authoritative = ZNet.instance != null && ZNet.instance.IsServer();
             if (!authoritative && (flush || !QueueWindow.ClientBranchActive || !TransportLeverConfig.T9Active))
                 return SharedBudget.VanillaInnerBudgetBytes;
@@ -171,9 +181,11 @@ namespace NoodlesMcDoodles.Transport
             static void Prefix(ZDOMan.ZDOPeer peer, bool flush)
             {
                 Current = 0;
+                CurrentIsNotSteam = false;
                 try
                 {
                     ZNetPeer znetPeer = peer?.m_peer;
+                    CurrentIsNotSteam = znetPeer != null && !SteamSockets.TryGet(znetPeer.m_socket, out _);
                     if (znetPeer != null) Current = For(znetPeer, flush);
                 }
                 catch (Exception e)
@@ -185,6 +197,7 @@ namespace NoodlesMcDoodles.Transport
             static Exception Finalizer(Exception __exception)
             {
                 Current = 0;
+                CurrentIsNotSteam = false;
                 return __exception;
             }
         }

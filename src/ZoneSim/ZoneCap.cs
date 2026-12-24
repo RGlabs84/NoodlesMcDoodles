@@ -10,7 +10,7 @@ namespace NoodlesMcDoodles.ZoneSim
     /// called once from <see cref="Patch_ZNetScene_CreateObjects_ObjectFeed"/>'s prefix before its candidate-zone loop) rather than
     /// accumulated across the server's lifetime. The original design only ever incremented a running total when
     /// a zone was newly included and never decremented it when a zone stopped being fed — on a 24/7 server
-    /// (archserver, alongside two other Valheim servers) that total could only grow, eventually pinning
+    /// (the host, alongside two other Valheim servers) that total could only grow, eventually pinning
     /// <see cref="CanInclude"/> at <c>false</c> for EVERY zone, including already-included ones, permanently,
     /// with no recovery short of a restart. Rebuilding fresh every tick makes the estimate always exactly "what
     /// is included this tick," so demand dropping (peers leaving, a zone aging out) is reflected immediately.

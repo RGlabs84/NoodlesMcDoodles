@@ -23,7 +23,7 @@ namespace NoodlesMcDoodles.Transport
     ///   clean delivery to that player, and their ping is steady;
     /// - it backs off on packet loss or ping growth (data queueing somewhere on the path), then holds for a while.
     /// Ceilings: T1's value normally, T2's for the first T2_MaxBurstSeconds after a join, and a server-wide total on
-    /// what is actually being sent, a safety net so the whole box (archserver also runs other servers) is never
+    /// what is actually being sent, a safety net so the whole box (the host also runs other servers) is never
     /// oversubscribed. Q3's per-call send budget follows the rate set here (PeerBudget.cs).
     ///
     /// Only the server needs the mod: the signals come from Steam's own per-connection stats, which exist for

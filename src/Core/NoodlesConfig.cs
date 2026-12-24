@@ -147,8 +147,9 @@ namespace NoodlesMcDoodles.Core
                     "All = also chests, item stands, carts and dropped items. If other mods keep refusing it, it falls " +
                     "back to SharedFar until an admin runs 'noodles clear ModeQuarantine' (see the log)."));
             BestPingOwnsSharedObjects = main.Bind(ConfigSchema.ServerWorld, "BestPingOwnsSharedObjects", true,
-                "Server only. On = when several players are near the same thing, the one with the best ping to the " +
-                "server runs it, so everyone sees it with less lag. Off = vanilla (whoever got there first keeps it).");
+                "Server only. On = when several players are near the same creature, the one with the best ping to the " +
+                "server runs it, so everyone sees it with less lag. Creatures in a fight, being ridden or following " +
+                "someone are left alone. Off = vanilla (whoever got there first keeps it).");
             ServerHoldsForFarPlayers = main.Bind(ConfigSchema.ServerWorld, "ServerHoldsForFarPlayers", true,
                 "Server only. EXPERIMENTAL. On = when every player near something has a high ping, the server runs " +
                 "it itself so no player's updates have to go through another far-away player. Needs " +

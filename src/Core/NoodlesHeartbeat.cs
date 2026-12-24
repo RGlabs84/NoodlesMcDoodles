@@ -26,6 +26,12 @@ namespace NoodlesMcDoodles.Core
 
             FrameTiming.Record();
 
+            try { ConfigWatcher.Poll(); }
+            catch (System.Exception e) { NoodlesLog.PatchException("NoodlesHeartbeat ConfigWatcher.Poll", e); }
+
+            try { PerformanceGuard.Tick(); }
+            catch (System.Exception e) { NoodlesLog.PatchException("NoodlesHeartbeat PerformanceGuard.Tick", e); }
+
             // SAA WP-D/WP-E failbacks (scratchpad/saa/final.md §3/§8) -- the one call site this task's file
             // scope grants in this file; fans out to FrameBudget/ModeQuarantine internally (see LoadShedder.cs
             // class remarks for why one entry point covers all three files that task owns).
