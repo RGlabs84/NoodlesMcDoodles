@@ -199,6 +199,11 @@ namespace NoodlesMcDoodles.Transport
         private static readonly Type s_zdoPeerType = AccessTools.Inner(typeof(ZDOMan), "ZDOPeer");
         private static readonly FieldInfo s_zdoPeerPeerField = AccessTools.Field(s_zdoPeerType, "m_peer");
 
+        // Built once. AccessTools.FieldRefAccess(instance, "name") compiles a new method at EVERY call: with a player on, two per
+        // tick were 9 % of the server's main-thread work and most of its garbage (method profile of 24 Dec 2026).
+        private static readonly AccessTools.FieldRef<ZDOMan, float> s_sendTimer = AccessTools.FieldRefAccess<ZDOMan, float>("m_sendTimer");
+        private static readonly AccessTools.FieldRef<ZDOMan, int> s_nextSendPeer = AccessTools.FieldRefAccess<ZDOMan, int>("m_nextSendPeer");
+
         // WP5 FIX (found live this pass, booting `noodles`/2531 with a fresh config): SendZDOs is
         // `private bool ZDOMan.SendZDOs(ZDOPeer, bool)` (confirmed against ground truth, SERVER:77055). The
         // return type must match exactly (AccessTools.MethodDelegate throws ArgumentException "method return
@@ -240,8 +245,8 @@ namespace NoodlesMcDoodles.Transport
                 var peers = (IList)s_peersField.GetValue(__instance);
                 if (peers.Count == 0) return false; // matches vanilla's own early-return for this call
 
-                ref float sendTimer = ref AccessTools.FieldRefAccess<ZDOMan, float>(__instance, "m_sendTimer");
-                ref int nextSendPeer = ref AccessTools.FieldRefAccess<ZDOMan, int>(__instance, "m_nextSendPeer");
+                ref float sendTimer = ref s_sendTimer(__instance);
+                ref int nextSendPeer = ref s_nextSendPeer(__instance);
                 sendTimer += dt;
                 if (nextSendPeer < 0)
                 {

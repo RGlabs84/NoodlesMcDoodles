@@ -26,17 +26,16 @@ take. Install it on the server and you're done: players without the mod get the 
 
 ---
 
-{{rune ᛞ | NEW IN {{version}} | FAIR TO CROSSPLAY, LIGHT ON THE SERVER | 8b1e1e}}
+{{rune ᛞ | NEW IN {{version}} | QUIET AT THE DOOR | 8b1e1e}}
 
-**Crossplay players keep everything vanilla gives them, and the server does less for nothing.**
+**Your server stops doing work nobody asked for, so it has more left for your players.** Nothing to set up, and no setting changes.
 
 | You | It |
 |---|---|
-| **have crossplay friends who load slowly** | gives them vanilla's full 90 seconds and full send window. Earlier versions cut both short. |
-| **stand near the same creatures as others** | now really hands calm creatures to the player with the best ping. Before, this setting never moved anything. A creature in a fight, carrying a rider or following someone stays where it is. |
-| **have several players on at once** | sends to as many of them per tick as you set. A healthy server was mistaken for a struggling one and held back. |
-| **edit the config while it runs** | always notices, within a few seconds. Edits from some editors and server panels used to be missed until a restart. |
-| **switch features off** | leaves their busiest code out of the server entirely. Switch one back on and it loads at once, no restart. |
+| **run a crossplay server** | no longer writes its connection timeouts again on every frame. On a live server that was 10 to 13 % of the main thread's work. |
+| **have players on** | builds its sending helpers once, not at every tick. With eight stand-in players that made about 30 % less garbage for the game to clear away. |
+| **edit {{key T4_TimeoutSec}} on a Steam-only server** | uses the new value at once, no restart. |
+| **come from 1.1.0 or older** | also brings 1.1.1's fixes: crossplay friends keep vanilla's full 90 seconds to load, and calm creatures now really go to the player with the best ping. The changelog has the rest. |
 
 ---
 

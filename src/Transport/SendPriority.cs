@@ -56,6 +56,8 @@ namespace NoodlesMcDoodles.Transport
         // assembly_valheim (NoodlesMcDoodles.csproj, Publicize=true) and Unity's Mono does not enforce member access
         // at runtime (the user's live mods rely on the same). Typed access keeps this per-object loop free of the
         // boxing and FieldInfo.GetValue calls an `object peer` + reflection version needed (runtime review 2026-09-28).
+        // Built once: AccessTools.StaticFieldRefAccess<F>(type, "name") compiles a new method at every call (see PeersPerTick.cs).
+        private static readonly AccessTools.FieldRef<long> s_compareReceiver = AccessTools.StaticFieldRefAccess<long>(AccessTools.Field(typeof(ZDOMan), "s_compareReceiver"));
         private static readonly Comparison<ZDO> s_compareDelegate =
             (Comparison<ZDO>)Delegate.CreateDelegate(typeof(Comparison<ZDO>), AccessTools.Method(typeof(ZDOMan), "ServerSendCompare"));
 
@@ -100,7 +102,7 @@ namespace NoodlesMcDoodles.Transport
                     }
                 }
 
-                ref long compareReceiver = ref AccessTools.StaticFieldRefAccess<long>(typeof(ZDOMan), "s_compareReceiver");
+                ref long compareReceiver = ref s_compareReceiver();
                 compareReceiver = peer.m_peer.m_uid;
                 objects.Sort(s_compareDelegate); // ServerSendCompare(ZDO,ZDO) never names ZDOPeer, so this delegate binds fine
 

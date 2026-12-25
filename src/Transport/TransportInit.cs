@@ -184,6 +184,12 @@ namespace NoodlesMcDoodles.Transport
                 if (T4.Active) RpcTimeoutController.Reassert();
                 else RpcTimeoutController.RevertToVanilla();
             });
+            // 1.1.3: until 1.1.2 a crossplay server took up live edits of these settings, and the mod being switched on again, only because it
+            // reset the timeouts every frame. Now each of them says so itself, on Steam-only servers too. Reassert does nothing while T4 is off,
+            // and before a world is up (ZNet.Start's postfix does it then).
+            T4_PingIntervalSec.SettingChanged += (_, __) => MainThreadDispatcher.Enqueue(RpcTimeoutController.Reassert);
+            T4_TimeoutSec.SettingChanged += (_, __) => MainThreadDispatcher.Enqueue(RpcTimeoutController.Reassert);
+            NoodlesConfig.CoreEnabled.SettingChanged += (_, __) => MainThreadDispatcher.Enqueue(RpcTimeoutController.Reassert);
 
             // RED-TEAM FIX (fixer pass, major): the two mechanisms above (KillSwitch's global flush, and each
             // lever's own SettingChanged) revert T1/T2/T3/T4's native/global state when Core.Enabled flips or

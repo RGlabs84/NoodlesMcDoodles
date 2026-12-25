@@ -5,7 +5,7 @@
 # 🍜 NoodlesMcDoodles
 
 ![ᚱ NOODLESMCDOODLES · A FAST LINK SHOULD FEEL FAST](https://img.shields.io/badge/NOODLESMCDOODLES-A_FAST_LINK_SHOULD_FEEL_FAST-c9a227?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMyAxM1YxTDggNEwzIDdMOCAxMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTFjYjg4IiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPC9zdmc%2B)
-![VERSION · 1.1.1](https://img.shields.io/badge/VERSION-1.1.1-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
+![VERSION · 1.1.3](https://img.shields.io/badge/VERSION-1.1.3-8b1e1e?style=for-the-badge&labelColor=1b1b1b)
 ![SERVER-SIDE · CLIENTS OPTIONAL](https://img.shields.io/badge/SERVER--SIDE-CLIENTS_OPTIONAL-1f4e79?style=for-the-badge&labelColor=1b1b1b)
 
 | ⚡ **up to 256 KiB/s** | 🖥️ **Server-side** | 🎮 **Crossplay** | 🧯 **One switch** |
@@ -24,17 +24,16 @@ take. Install it on the server and you're done: players without the mod get the 
 
 ---
 
-![ᛞ NEW IN 1.1.1 · FAIR TO CROSSPLAY, LIGHT ON THE SERVER](https://img.shields.io/badge/NEW_IN_1.1.1-FAIR_TO_CROSSPLAY%2C_LIGHT_ON_THE_SERVER-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
+![ᛞ NEW IN 1.1.3 · QUIET AT THE DOOR](https://img.shields.io/badge/NEW_IN_1.1.3-QUIET_AT_THE_DOOR-8b1e1e?style=for-the-badge&labelColor=1b1b1b&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xIC0xIDEyIDE2Ij48cGF0aCBkPSJNMSAyVjEyTDkgMlYxMkwxIDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2JmODM4MyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg%3D%3D)
 
-**Crossplay players keep everything vanilla gives them, and the server does less for nothing.**
+**Your server stops doing work nobody asked for, so it has more left for your players.** Nothing to set up, and no setting changes.
 
 | You | It |
 |---|---|
-| **have crossplay friends who load slowly** | gives them vanilla's full 90 seconds and full send window. Earlier versions cut both short. |
-| **stand near the same creatures as others** | now really hands calm creatures to the player with the best ping. Before, this setting never moved anything. A creature in a fight, carrying a rider or following someone stays where it is. |
-| **have several players on at once** | sends to as many of them per tick as you set. A healthy server was mistaken for a struggling one and held back. |
-| **edit the config while it runs** | always notices, within a few seconds. Edits from some editors and server panels used to be missed until a restart. |
-| **switch features off** | leaves their busiest code out of the server entirely. Switch one back on and it loads at once, no restart. |
+| **run a crossplay server** | no longer writes its connection timeouts again on every frame. On a live server that was 10 to 13 % of the main thread's work. |
+| **have players on** | builds its sending helpers once, not at every tick. With eight stand-in players that made about 30 % less garbage for the game to clear away. |
+| **edit `T4_TimeoutSec` on a Steam-only server** | uses the new value at once, no restart. |
+| **come from 1.1.0 or older** | also brings 1.1.1's fixes: crossplay friends keep vanilla's full 90 seconds to load, and calm creatures now really go to the player with the best ping. The changelog has the rest. |
 
 ---
 

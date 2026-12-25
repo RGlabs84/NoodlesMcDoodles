@@ -38,6 +38,17 @@ namespace NoodlesMcDoodles.Transport
         internal static float EffectiveTimeoutSec(float configured, bool onPlayFab) =>
             onPlayFab ? Math.Max(configured, VanillaPlayFabTimeoutSec) : configured;
 
+        // Built once: AccessTools.StaticFieldRefAccess<F>(type, "name") compiles a new method at every call (see PeersPerTick.cs).
+        // In a class of its own, so tools/rules-test can call EffectiveTimeoutSec without the game.
+        private static class Refs
+        {
+            internal static readonly AccessTools.FieldRef<float> PingInterval =
+                AccessTools.StaticFieldRefAccess<float>(AccessTools.Field(typeof(ZRpc), "m_pingInterval"));
+            internal static readonly AccessTools.FieldRef<float> Timeout =
+                AccessTools.StaticFieldRefAccess<float>(AccessTools.Field(typeof(ZRpc), "m_timeout"));
+        }
+
+        /// <summary>Called when something can have changed the two fields or the settings behind them, never every frame.</summary>
         public static void Reassert()
         {
             if (!TransportLeverConfig.T4.Active) return;
@@ -55,9 +66,8 @@ namespace NoodlesMcDoodles.Transport
             // Private static fields, no public accessor — AccessTools.StaticFieldRefAccess bypasses the
             // Publicizer's compile-time-only visibility the same defensive way Core's own ZNetHelpers does for
             // GetPeer, rather than relying on direct field syntax against the real (still-private) runtime DLL.
-            AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_pingInterval") = TransportLeverConfig.T4_PingIntervalSec.Value;
-            AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_timeout") =
-                EffectiveTimeoutSec(TransportLeverConfig.T4_TimeoutSec.Value, OnPlayFab);
+            Refs.PingInterval() = TransportLeverConfig.T4_PingIntervalSec.Value;
+            Refs.Timeout() = EffectiveTimeoutSec(TransportLeverConfig.T4_TimeoutSec.Value, OnPlayFab);
 
             Telemetry.GetCounter("transport_t4_reasserted").Increment();
         }
@@ -74,7 +84,7 @@ namespace NoodlesMcDoodles.Transport
         /// </summary>
         public static void RevertToVanilla()
         {
-            AccessTools.StaticFieldRefAccess<float>(typeof(ZRpc), "m_pingInterval") = VanillaPingIntervalSec;
+            Refs.PingInterval() = VanillaPingIntervalSec;
             // Vanilla's own call: 30 s on Steam (ZNet.Start()'s literal), 90 s on crossplay (what Accept/OnNetworkJoined
             // set there). 1.1.1: was always 30, which cut connected crossplay players' time until the next join.
             ZRpc.SetLongTimeout(OnPlayFab);
@@ -108,8 +118,12 @@ namespace NoodlesMcDoodles.Transport
     [HarmonyPatch(typeof(ZPlayFabSocket), "Accept")]
     internal static class Patch_ZPlayFabSocket_Accept_ReassertTimeout
     {
-        static void Postfix()
+        // 1.1.3: ZNet.CheckForIncommingServerConnections asks Accept every frame whether somebody waits (ZNet.cs:1681), and it nearly always
+        // answers null. Vanilla touches the timeout only when it hands out a socket (ZPlayFabSocket.cs:795-800), so only then is there something to
+        // put back. Up to 1.1.2 this ran every frame: 10 to 13 % of a crossplay server's main-thread work (measured on a live server, 24 Dec 2026).
+        static void Postfix(ISocket __result)
         {
+            if (__result == null) return;
             try { RpcTimeoutController.Reassert(); }
             catch (Exception e) { NoodlesLog.PatchException(nameof(Patch_ZPlayFabSocket_Accept_ReassertTimeout), e); }
         }

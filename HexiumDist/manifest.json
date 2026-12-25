@@ -1,6 +1,6 @@
 {
     "name": "NoodlesMcDoodles",
-    "version_number": "1.1.1",
+    "version_number": "1.1.3",
     "website_url": "https://wubarrk.rossgilsonlabs.dev/",
     "description": "Take the desync out of Valheim. Your dedicated server runs the world instead of whichever player got there first, and far-away players get the bandwidth they need. Less rubber-banding, same vanilla game. Works with vanilla clients.",
     "dependencies": [

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.3] - Quiet at the door
+
+- **Fixed: a crossplay server reset its connection timeouts on every frame.** The game asks every frame whether somebody new is
+  waiting, and the mod answered each time by writing its timeouts again, also when nobody was there. On a live crossplay server
+  that was 10 to 13 % of the main thread's work. It now happens only when somebody is let in, when you change one of the
+  settings, and when the mod is switched on again. The timeouts themselves are the same as before.
+- **Changed: live edits of `T4_PingIntervalSec` and `T4_TimeoutSec` now also count on Steam-only servers.** Until now they
+  waited for a restart there.
+
+## [1.1.2] - Less work, less garbage
+
+- **Fixed: the send step built the same small helpers anew every time.** While a player was on, a server made up to three of them
+  at every send tick and threw them away again. They are now built once. In a test with eight stand-in players the server's main
+  thread had about 5 % less to do and the game made about 30 % less garbage. Nothing about what is sent, or when, has changed.
+
 ## [1.1.1] - Fair to crossplay, light on the server
 
 - **Fixed: crossplay players were cut short.** On a crossplay server the connection timeout was 30 seconds instead of
